@@ -112,9 +112,10 @@ targets the 3D view.
 **UX honesty:** first segmentation pays ~15-20 s JVM boot + ~3.6 s/volume. Show a spinner and
 say so. Not hideable; it is the cost of real Fiji.
 
-### Step 5 — Docs
-- README section: how to launch, the "first segmentation is slow" note, the single-user caveat,
-  and the "launch from repo root" requirement (so `.streamlit/config.toml` is picked up).
+### Step 5 — Docs — DONE
+- README `## interactive dashboard` section: launch command, the launch-from-repo-root
+  requirement (so `.streamlit/config.toml` skips the email prompt), the four views, the
+  "first segmentation is slow" note, and the single-user caveat.
 
 ## Risks / falsification checkpoints
 

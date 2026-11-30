@@ -24,7 +24,7 @@ if str(_REPO_ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from app import data  # noqa: E402
-from app.views import compare, distributions, structure3d  # noqa: E402
+from app.views import compare, distributions, inspector, structure3d  # noqa: E402
 
 st.set_page_config(page_title="MozzaVID microstructure", layout="wide")
 
@@ -59,13 +59,17 @@ def main() -> None:
     selected_types = _sidebar()
     st.title("Cheese microstructure explorer")
     st.markdown(data.OVERVIEW)
-    tab_compare, tab_dist, tab_3d = st.tabs(["Compare", "Distributions", "3D structure"])
+    tab_compare, tab_dist, tab_3d, tab_inspect = st.tabs(
+        ["Compare", "Distributions", "3D structure", "Slice inspector"]
+    )
     with tab_compare:
         compare.render(selected_types)
     with tab_dist:
         distributions.render(selected_types)
     with tab_3d:
         structure3d.render()
+    with tab_inspect:
+        inspector.render()
 
 
 main()
