@@ -5,9 +5,11 @@ JVM is a process-level singleton: it can start only once per process, `imagej.in
 ~15-20 s, and it cannot be restarted. Streamlit reruns the script on every interaction, so
 the gateway is created under `@st.cache_resource` to survive reruns and pay start-up once.
 
-JPype is not thread-safe for concurrent calls, so `segment_volume` holds a module lock: two
-browser tabs triggering a segmentation at the same time are serialised, not raced. This is a
-local single-user tool by design; it is not hardened for concurrent users.
+JPype is not thread-safe for concurrent calls, so `segment_volume` holds a module-level lock.
+Because both the cached gateway and the lock live at module scope, they are shared across all
+Streamlit sessions on this server: a second segmentation (even from another browser tab or
+session) blocks until the first finishes, including the one-time ~15-20 s JVM start. That is
+the intended behaviour for a local single-user tool; it is not built for concurrent users.
 """
 
 from __future__ import annotations

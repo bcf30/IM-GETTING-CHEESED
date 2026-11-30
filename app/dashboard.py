@@ -4,9 +4,9 @@ Launch from the repo root with the project env active:
 
     streamlit run app/dashboard.py
 
-Step 1 of the build ships the Compare view only; later steps add Distributions, 3D
-structure and the Fiji-backed slice inspector. The sidebar holds the shared selection that
-links every view.
+Four linked tabs (Compare, Distributions, 3D structure, Slice inspector) share a sidebar
+selection: picking cheese types filters the charts, and clicking a sample in Compare targets
+the 3D and inspector views. The slice inspector runs live Fiji segmentation via fiji_runtime.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def _sidebar() -> list[str]:
         "Cheese types",
         options=all_types,
         default=all_types,
-        help="Filters the Compare and (later) Distributions views.",
+        help="Filters the Compare and Distributions views.",
     )
 
     sample = st.session_state.get("selected_sample")

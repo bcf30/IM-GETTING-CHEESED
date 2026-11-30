@@ -4,12 +4,13 @@ Renders the objects of the selected sample as a Plotly 3D scatter, positioned by
 sized by equivalent diameter and coloured by whether they touch a volume border. This is the
 view the static study figures cannot give: an interrogable layout of the microstructure.
 
-Only the selected sample's objects are loaded into the scene (a few thousand points); the
-full ~708k-row table is never sent to the browser at once.
+Only the selected sample's objects are loaded into the scene, and a large cloud is downsampled
+for display so rotation stays responsive; the full ~708k-row table is never sent to the browser.
 """
 
 from __future__ import annotations
 
+import pandas as pd
 import plotly.express as px
 import streamlit as st
 
@@ -46,6 +47,26 @@ def render() -> None:
     _render_cloud(sample_objects, sample_id)
 
 
+# Above this many points, a WebGL 3D scatter gets sluggish to rotate, so the cloud is
+# downsampled for display (the count caption still reports the true total).
+_MAX_POINTS = 4000
+
+
+def _downsample(objects, limit: int = _MAX_POINTS):
+    """Return at most `limit` objects for rendering: the largest by diameter plus a random rest.
+
+    Keeping the largest objects preserves the structures that dominate the view, while a random
+    sample of the remainder keeps the overall spatial layout representative. Returns the frame
+    unchanged (and `shown == total`) when it already fits.
+    """
+    if len(objects) <= limit:
+        return objects, len(objects)
+    keep_large = limit // 2
+    largest = objects.nlargest(keep_large, "equiv_diameter_um")
+    rest = objects.drop(largest.index).sample(n=limit - keep_large, random_state=0)
+    return pd.concat([largest, rest]), len(objects)
+
+
 def _select_volume(sample_objects, sample_id):
     """Let the user restrict a busy sample to one of its volumes; default is all volumes."""
     volumes = sorted(sample_objects["volume_id"].unique().tolist())
@@ -62,9 +83,10 @@ def _select_volume(sample_objects, sample_id):
 
 
 def _render_cloud(sample_objects, sample_id) -> None:
-    """Draw the 3D scatter and a short count caption."""
+    """Draw the 3D scatter and a short count caption, downsampling a large cloud for display."""
+    shown_objects, total = _downsample(sample_objects)
     fig = px.scatter_3d(
-        sample_objects,
+        shown_objects,
         x="centroid_x_um", y="centroid_y_um", z="centroid_z_um",
         size="equiv_diameter_um",
         color="touches_border",
@@ -79,7 +101,13 @@ def _render_cloud(sample_objects, sample_id) -> None:
     fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), legend_title_text="Touches border")
     st.plotly_chart(fig, key="structure3d_scatter")
     n_edge = int(sample_objects["touches_border"].sum())
-    st.caption(
-        f"Sample {sample_id}: {len(sample_objects):,} objects "
+    caption = (
+        f"Sample {sample_id}: {total:,} objects "
         f"({n_edge:,} touch a border, shown in red). Marker size scales with equivalent diameter."
     )
+    if len(shown_objects) < total:
+        caption += (
+            f" Showing {len(shown_objects):,} for responsiveness: the largest objects plus a "
+            f"random sample of the rest."
+        )
+    st.caption(caption)

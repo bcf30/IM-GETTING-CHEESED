@@ -9,6 +9,7 @@ against the raw data rather than only reading summary numbers.
 from __future__ import annotations
 
 import numpy as np
+import plotly.graph_objects as go
 import streamlit as st
 
 from app import data, fiji_runtime
@@ -42,9 +43,22 @@ def render() -> None:
 
 
 def _pick_volume(sample_id: str) -> str | None:
-    """Return the file path of the volume to inspect, letting the user choose among the sample's."""
-    data_root = st.session_state.get("data_root", str(io.DEFAULT_DATA_ROOT))
-    meta = data.load_metadata(data_root)
+    """Return the file path of the volume to inspect, letting the user choose among the sample's.
+
+    The slice inspector is the only view that needs the raw CT volumes on disk; the other three
+    read the committed result tables alone. Loading metadata cross-checks the dataset CSV against
+    the on-disk tree and raises if the raw `Small/` dataset is absent or incomplete, so that error
+    is caught and shown as a message instead of crashing the tab.
+    """
+    data_root = str(io.resolve_data_root(None))
+    try:
+        meta = data.load_metadata(data_root)
+    except (FileNotFoundError, ValueError) as error:
+        st.warning(
+            f"Cannot load the raw dataset at `{data_root}`, which this view needs to show CT "
+            f"slices. The other views work from the committed results without it.\n\n{error}"
+        )
+        return None
     rows = meta[meta["sample_id"] == sample_id]
     if rows.empty:
         st.warning(f"No volumes found on disk for sample {sample_id} under `{data_root}`.")
@@ -86,13 +100,25 @@ def _maybe_segment(volume_path: str):
 
 
 def _show_slice(arr: np.ndarray, mask, z: int, sample_id: str) -> None:
-    """Render the chosen Z slice as grayscale, with the mask overlaid in red when present."""
+    """Render the chosen Z slice as an interactive, zoomable image with optional red overlay."""
     raw = arr[z]
     rgb = _to_rgb(raw)
     if mask is not None:
         rgb = _overlay_mask(rgb, mask[z])
-    st.image(rgb, caption=f"{sample_id} — slice z={z}", clamp=True, channels="RGB",
-             use_container_width=True)
+
+    fig = go.Figure(go.Image(z=rgb))
+    # Lock the pixel aspect ratio and hide axes so it reads as an image, not a plot. Plotly's
+    # toolbar (zoom, pan, box-zoom, reset) then lets the user scale the slice freely instead of
+    # the fixed container-width size `st.image` would impose.
+    fig.update_xaxes(visible=False, constrain="domain")
+    fig.update_yaxes(visible=False, scaleanchor="x", scaleratio=1)
+    fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), height=560, dragmode="pan")
+    st.plotly_chart(
+        fig,
+        key="inspector_slice",
+        config={"scrollZoom": True, "displaylogo": False},
+    )
+    st.caption(f"{sample_id} — slice z={z}. Scroll to zoom, drag to pan, double-click to reset.")
 
     if mask is not None:
         frac = st.session_state.get("segmented_fraction")
