@@ -223,6 +223,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# mozzavid-microstructure: dashboard runtime artifacts and internal notes
+# Written when launching the Streamlit app (app_*.log are already covered by *.log above).
+app_pid.txt
+semantic-review/
+
 # mozzavid-microstructure: dataset and image files
 # The MozzaVID volumes are large and redistributed separately; keep them out of git.
 # results/ and figures/ are intentionally NOT ignored so example outputs can be committed.
