@@ -227,6 +227,8 @@ __marimo__/
 # Written when launching the Streamlit app (app_*.log are already covered by *.log above).
 app_pid.txt
 semantic-review/
+docs/talking_points.md
+docs/dashboard_plan.md
 
 # mozzavid-microstructure: dataset and image files
 # The MozzaVID volumes are large and redistributed separately; keep them out of git.
