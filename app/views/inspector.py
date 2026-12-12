@@ -72,7 +72,7 @@ def _pick_volume(sample_id: str) -> str | None:
 @st.cache_data(show_spinner="Loading volume...")
 def _load_volume(path: str) -> np.ndarray:
     """Load and cache a raw volume as a float array (cached per path so scrubbing is instant)."""
-    return io.load_tiff(path).astype(np.float32)
+    return io.load_tiff(path)  # already float32
 
 
 def _maybe_segment(volume_path: str):

@@ -1,4 +1,4 @@
-"""Tests for mozzavid.stats (Requirements 15-17; design Properties 11, 15)."""
+"""Tests for mozzavid.stats."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def _frame(groups: dict, metric: str = "foreground_fraction") -> pd.DataFrame:
 
 @pytest.mark.parametrize("seed", range(8))
 def test_equal_variance_selects_anova_and_tukey(seed):
-    """Property 11: equal-variance normal groups select ANOVA + Tukey (Requirement 15.3, 16.1)."""
+    """equal-variance normal groups select ANOVA + Tukey."""
     rng = np.random.default_rng(seed)
     groups = {f"cheese_{i}": rng.normal(i, 1.0, size=20) for i in range(4)}
     result = stats.compare(_frame(groups), "foreground_fraction", alpha=0.001)
@@ -30,7 +30,7 @@ def test_equal_variance_selects_anova_and_tukey(seed):
 
 @pytest.mark.parametrize("seed", range(8))
 def test_unequal_variance_selects_kruskal_and_dunn(seed):
-    """Property 11: one 10x-variance group selects Kruskal-Wallis + Dunn-Holm (Req 15.4, 16.2)."""
+    """one 10x-variance group selects Kruskal-Wallis + Dunn-Holm."""
     rng = np.random.default_rng(seed)
     groups = {f"cheese_{i}": rng.normal(0, 1.0, size=10) for i in range(3)}
     groups["cheese_3"] = rng.normal(0, 10.0, size=10)  # inflated variance trips Levene
@@ -44,21 +44,21 @@ def test_unequal_variance_selects_kruskal_and_dunn(seed):
 
 
 def test_compare_raises_for_undersized_group():
-    """compare raises ValueError naming an undersized group (Requirement 15.7)."""
+    """compare raises ValueError naming an undersized group."""
     groups = {"a": [1.0, 2.0, 3.0], "b": [5.0]}
     with pytest.raises(ValueError, match="foreground_fraction"):
         stats.compare(_frame(groups), "foreground_fraction")
 
 
 def test_eta_squared_hand_computed():
-    """eta^2 matches SS_between / SS_total for a worked example (Requirement 15.3)."""
+    """eta^2 matches SS_between / SS_total for a worked example."""
     groups = [np.array([1.0, 2.0, 3.0]), np.array([4.0, 5.0, 6.0])]
     # grand mean 3.5; SS_between = 3*(2-3.5)^2 + 3*(5-3.5)^2 = 13.5; SS_total = 17.5
     assert stats._eta_squared(groups) == pytest.approx(13.5 / 17.5)
 
 
 def test_epsilon_squared_hand_computed_and_clip():
-    """epsilon^2 matches H*(n+1)/(n^2-1) and clips negatives to 0 (Requirement 15.4, 15.6)."""
+    """epsilon^2 matches H*(n+1)/(n^2-1) and clips negatives to 0."""
     groups = [np.zeros(5), np.ones(5)]
     assert stats._epsilon_squared(4.0, groups) == pytest.approx(4.0 * 11 / 99)
     assert stats._epsilon_squared(-1.0, groups) == 0.0
@@ -66,7 +66,7 @@ def test_epsilon_squared_hand_computed_and_clip():
 
 @pytest.mark.parametrize("seed", range(6))
 def test_holm_bounds_and_monotonicity(seed):
-    """Property 11: Holm p_adj >= p_raw, <= 1, monotone in sorted order (Requirement 16.4)."""
+    """Holm p_adj >= p_raw, <= 1, monotone in sorted order."""
     rng = np.random.default_rng(seed)
     raw = rng.uniform(0, 1, size=10)
     frame = pd.DataFrame({"group_a": range(10), "group_b": range(10, 20),
@@ -78,7 +78,7 @@ def test_holm_bounds_and_monotonicity(seed):
 
 
 def test_holm_known_vector():
-    """Holm adjustment matches a hand-computed vector (Requirement 16.4, 25.8)."""
+    """Holm adjustment matches a hand-computed vector."""
     raw = np.array([0.01, 0.02, 0.03, 0.04])
     frame = pd.DataFrame({"group_a": [0, 1, 2, 3], "group_b": [4, 5, 6, 7],
                           "statistic": raw, "p_raw": raw, "p_adj": np.nan})
@@ -88,7 +88,7 @@ def test_holm_known_vector():
 
 
 def test_dunn_hand_worked_three_groups_with_ties():
-    """Dunn z and p match a hand-worked 3-group example with ties (Requirement 16.2, 25.8)."""
+    """Dunn z and p match a hand-worked 3-group example with ties."""
     named = {"a": np.array([1.0, 2.0]), "b": np.array([2.0, 3.0]), "c": np.array([5.0, 6.0])}
     out = stats._dunn(named)
     # pooled values [1,2,2,3,5,6] -> ranks [1,2.5,2.5,4,5,6]; mean ranks a=1.75,b=3.25,c=5.5
@@ -101,7 +101,16 @@ def test_dunn_hand_worked_three_groups_with_ties():
     assert row_ab["p_raw"] == pytest.approx(2 * scipy.stats.norm.sf(abs(expected_ab)))
 
 
-# --- ICC (Property 15) -------------------------------------------------------------------
+def test_dunn_all_tied_gives_z_zero_p_one():
+    """All-tied input has zero rank variance; Dunn reports z = 0, p = 1 without dividing by 0."""
+    named = {name: np.full(3, 0.25) for name in ("a", "b", "c")}
+    with np.errstate(divide="raise", invalid="raise"):
+        out = stats._dunn(named)
+    assert (out["statistic"] == 0.0).all()
+    assert (out["p_raw"] == 1.0).all()
+
+
+# --- ICC -------------------------------------------------------------------
 
 
 def _per_volume(values_by_sample: dict, metric: str = "foreground_fraction") -> pd.DataFrame:
@@ -113,7 +122,7 @@ def _per_volume(values_by_sample: dict, metric: str = "foreground_fraction") -> 
 
 @pytest.mark.parametrize("seed", range(6))
 def test_icc_row_order_invariant_and_bounded(seed):
-    """Property 15: icc1 is row-order invariant and <= 1 (Requirement 17.4)."""
+    """icc1 is row-order invariant and <= 1."""
     rng = np.random.default_rng(seed)
     samples = {f"s{i}": rng.normal(i, 0.5, size=rng.integers(2, 5)) for i in range(5)}
     frame = _per_volume({k: v.tolist() for k, v in samples.items()})
@@ -124,7 +133,7 @@ def test_icc_row_order_invariant_and_bounded(seed):
 
 
 def test_icc_unbalanced_hand_computed():
-    """icc1 matches a hand-computed unbalanced 3-sample example (Requirement 17.4)."""
+    """icc1 matches a hand-computed unbalanced 3-sample example."""
     frame = _per_volume({"a": [1.0, 2.0], "b": [4.0, 5.0, 6.0], "c": [9.0, 10.0, 11.0, 12.0]})
     value = stats.icc1(frame, "foreground_fraction")
     expected = _reference_icc1([[1.0, 2.0], [4.0, 5.0, 6.0], [9.0, 10.0, 11.0, 12.0]])
@@ -144,25 +153,25 @@ def _reference_icc1(groups: list) -> float:
 
 
 def test_icc_identical_within_sample_near_one():
-    """icc1 is approximately 1 when within-sample values are identical (Requirement 17.4)."""
+    """icc1 is approximately 1 when within-sample values are identical."""
     frame = _per_volume({"a": [1.0, 1.0], "b": [5.0, 5.0], "c": [9.0, 9.0]})
     assert stats.icc1(frame, "foreground_fraction") == pytest.approx(1.0)
 
 
 def test_icc_all_identical_returns_nan():
-    """icc1 returns NaN when all values are identical (Requirement 17.4)."""
+    """icc1 returns NaN when all values are identical."""
     frame = _per_volume({"a": [3.0, 3.0], "b": [3.0, 3.0]})
     assert np.isnan(stats.icc1(frame, "foreground_fraction"))
 
 
 def test_icc_raises_with_fewer_than_two_qualifying_samples():
-    """icc1 raises ValueError with fewer than 2 samples that have >= 2 values (Requirement 17.7)."""
+    """icc1 raises ValueError with fewer than 2 samples that have >= 2 values."""
     frame = _per_volume({"a": [1.0, 2.0], "b": [5.0]})
     with pytest.raises(ValueError):
         stats.icc1(frame, "foreground_fraction")
 
 
 def test_format_report_marks_insufficient_data():
-    """format_report writes 'insufficient data' for a None result (Requirement 17.1)."""
+    """format_report writes 'insufficient data' for a None result."""
     report = stats.format_report({"foreground_fraction": None}, {})
     assert "insufficient data" in report

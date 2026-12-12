@@ -1,16 +1,16 @@
-"""Discover which Fiji commands, classes and MorphoLibJ backends work headless (Requirement 6).
+"""Discover which Fiji commands, classes and MorphoLibJ backends work headless.
 
 Run once after creating the environment, and again after any Fiji upgrade:
 
     python scripts/discover_fiji.py [--out docs/fiji_discovery.json]
 
 The findings are copied by hand into the `mozzavid/fiji.py` constants. Nothing reads the JSON
-at runtime (Requirement 6.7). Every probe catches and records its own exception, so one failing
+at runtime. Every probe catches and records its own exception, so one failing
 backend cannot hide what the other probes found.
 
 Probe images are built here voxel by voxel with `ij.ImageStack` rather than through the
 `fiji.py` conversion helpers, so discovery only depends on `get_ij()` and `runtime_versions()`.
-`scyjava` is reached through the `fiji` module because only `fiji.py` may import it (Req 27.2).
+`scyjava` is reached through the `fiji` module because only `fiji.py` may import it.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ DEFAULT_OUT = Path("docs") / "fiji_discovery.json"
 COMMAND_KEYWORDS = ("morpholibj", "ijpb", "connected component", "label", "region", "3d", "mcib")
 SHAPE_COLUMN_KEYWORDS = ("feret", "ellipsoid", "elli.", "elong", "azim", "elev", "roll", "radius")
 
-PROBE_SIZE = 16                                   # 16³ probe volume (Requirement 6.4)
+PROBE_SIZE = 16                                   # 16³ probe volume
 SPHERE_RADIUS = 2.5                               # ~65 voxels each; a 2-voxel gap separates them
 SPHERE_CENTRES_ZYX = ((8, 8, 4), (8, 8, 11))
 CUBE_RANGES = (range(2, 5), range(5, 8))          # 3³ cubes that share only a corner diagonal (H6)
@@ -41,7 +41,7 @@ PROBE_MIN_SIZE = 10                               # size-opening threshold below
 LABEL_BIT_DEPTH = 16
 EXPECTED_SPHERE_COMPONENTS = 2
 
-# Candidate names to test, not facts (design "Component: fiji.py"). Discovery decides.
+# Candidate names to test, not facts. Discovery decides.
 CANDIDATE_COMMANDS = {
     "connected_components": "Connected Components Labeling",
     "size_opening": "Label Size Opening",
@@ -355,7 +355,7 @@ def _cube_probe(label_operation: Callable) -> dict[str, Any]:
 def _probe_backend(operations: dict[str, Callable]) -> dict[str, Any]:
     """Run label -> size opening -> region analysis on the two-sphere probe, then the cube probe.
 
-    `headless_ok` is True only if all three steps succeed (Requirement 6.4, H5).
+    `headless_ok` is True only if all three steps succeed.
     """
     spheres = _build_binary_imageplus("probe-spheres", _sphere_voxel)
     record: dict[str, Any] = {}
@@ -438,7 +438,7 @@ def _mcib3d_analyze(labels):
 
 
 def _mcib3d_operations() -> dict[str, Callable]:
-    """The 3D ImageJ Suite steps, run through the same probe as MorphoLibJ (Req 6.8)."""
+    """The 3D ImageJ Suite steps, run through the same probe as MorphoLibJ."""
     return {"label": _mcib3d_label, "size_opening": _mcib3d_size_opening, "analyze": _mcib3d_analyze}
 
 
@@ -536,7 +536,7 @@ def _report_backend(name: str, result: dict[str, Any]) -> None:
 
 
 def print_report(findings: dict[str, Any], out_path: Path) -> None:
-    """Print a console summary of the findings (Requirement 6.6)."""
+    """Print a console summary of the findings."""
     versions = findings["versions"]
     print(f"Fiji coordinate: {findings['fiji_coordinate']}")
     print(f"Versions: {_status(versions)} " + ", ".join(
@@ -557,7 +557,7 @@ def print_report(findings: dict[str, Any], out_path: Path) -> None:
 
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
-    """Parse --out (default docs/fiji_discovery.json, Requirement 21.7)."""
+    """Parse --out (default docs/fiji_discovery.json)."""
     parser = argparse.ArgumentParser(description="Discover headless Fiji/MorphoLibJ capabilities.")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT,
                         help=f"JSON output path (default: {DEFAULT_OUT.as_posix()})")

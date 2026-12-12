@@ -1,7 +1,7 @@
 """TIFF read/write, metadata CSV parsing and data-root resolution for the MozzaVID Small split.
 
 This module is pure Python (no Fiji/JVM). It is the single source of `VOXEL_SIZE_UM`
-and of the dataset layout rules (Requirements 1-4).
+and of the dataset layout rules.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def resolve_data_root(cli_value: str | None) -> Path:
     """Return the Data_Root as an absolute path, without checking that it exists.
 
     Precedence: the CLI value, then the `MOZZAVID_DATA_ROOT` environment variable, then
-    `./Small` (Requirement 1).
+    `./Small`.
     """
     chosen = cli_value or os.environ.get(DATA_ROOT_ENV) or DEFAULT_DATA_ROOT
     return Path(chosen).resolve()
@@ -44,8 +44,7 @@ def load_tiff(path: Path) -> np.ndarray:
     """Read a 3D TIFF as float32 (Z,Y,X) in [0,1]; float16 is cast because ImageJ has no half-float.
 
     Floating-point input is returned with identical values; integer input is divided by the
-    dtype maximum. Raises on wrong rank, non-finite / out-of-range values or unsupported dtype
-    (Requirement 3).
+    dtype maximum. Raises on wrong rank, non-finite / out-of-range values or unsupported dtype.
     """
     arr = tifffile.imread(path)
     if arr.ndim != 3:
@@ -57,7 +56,7 @@ def load_tiff(path: Path) -> np.ndarray:
 
 
 def _to_float32_unit(arr: np.ndarray, path: Path) -> np.ndarray:
-    """Convert a loaded TIFF array to float32 in [0,1] by dtype branch (Requirement 3.1, 3.2, 3.5)."""
+    """Convert a loaded TIFF array to float32 in [0,1] by dtype branch."""
     if np.issubdtype(arr.dtype, np.floating):
         return arr.astype(np.float32, copy=False)
     if np.issubdtype(arr.dtype, np.integer):  # guarded, cheap; unused for MozzaVID Small
@@ -66,12 +65,12 @@ def _to_float32_unit(arr: np.ndarray, path: Path) -> np.ndarray:
 
 
 def save_tiff_float32(arr: np.ndarray, path: Path) -> None:
-    """Write `arr` as a float32 TIFF that `load_tiff` reads back with identical values (Requirement 3.7)."""
+    """Write `arr` as a float32 TIFF that `load_tiff` reads back with identical values."""
     tifffile.imwrite(path, np.asarray(arr, dtype=np.float32))
 
 
 def scan_volume_files(data_root: Path) -> list[str]:
-    """Return relative `/`-separated paths of every `*.tiff` under `data_root` (Requirement 2.6)."""
+    """Return relative `/`-separated paths of every `*.tiff` under `data_root`."""
     root = Path(data_root)
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.tiff"))
 
@@ -80,7 +79,7 @@ def load_metadata(data_root: Path, csv_name: str = COARSE_CSV) -> pd.DataFrame:
     """Parse the label CSV, derive cheese/sample keys from paths, and cross-check against disk.
 
     Returns one row per Volume sorted by `(cheese_index, sample_id, volume_id)` with a stable
-    order on repeated calls. Raises `ValueError` when any validation rule fails (Requirement 2).
+    order on repeated calls. Raises `ValueError` when any validation rule fails.
     """
     data_root = Path(data_root)
     df = pd.read_csv(data_root / csv_name, usecols=["file", "label_cheese", "split"])
@@ -108,7 +107,7 @@ def _derive_keys(df: pd.DataFrame, data_root: Path) -> pd.DataFrame:
 
 
 def _check_files_match_disk(df: pd.DataFrame, disk_files: list[str]) -> None:
-    """Raise if the CSV `file` set and the on-disk `*.tiff` set differ (Requirement 2.6)."""
+    """Raise if the CSV `file` set and the on-disk `*.tiff` set differ."""
     csv_files = set(df["file"])
     disk = set(disk_files)
     missing = sorted(csv_files - disk)  # listed in CSV but not on disk
@@ -122,14 +121,14 @@ def _check_files_match_disk(df: pd.DataFrame, disk_files: list[str]) -> None:
 
 
 def _check_no_escaping_paths(df: pd.DataFrame) -> None:
-    """Raise `ValueError` naming any `file` entry that resolves outside Data_Root (Requirement 2.10)."""
+    """Raise `ValueError` naming any `file` entry that resolves outside Data_Root."""
     bad = [f for f in df["file"] if ".." in Path(f).parts or Path(f).is_absolute()]
     if bad:
         raise ValueError(f"file entries resolve outside Data_Root: {bad[:_MAX_LISTED]}")
 
 
 def _check_cheese_labels(df: pd.DataFrame) -> None:
-    """Raise if any row has `label_cheese != cheese_index - 1` (Requirement 2.7)."""
+    """Raise if any row has `label_cheese != cheese_index - 1`."""
     wrong = df[df["label_cheese"] != df["cheese_index"] - 1]
     if not wrong.empty:
         rows = wrong["volume_id"].tolist()[:_MAX_LISTED]
@@ -137,7 +136,7 @@ def _check_cheese_labels(df: pd.DataFrame) -> None:
 
 
 def _check_group_sizes(df: pd.DataFrame) -> None:
-    """Raise if any Sample has not 1-4 Volumes or any Cheese_Type has < 2 Samples (Requirement 2.8)."""
+    """Raise if any Sample has not 1-4 Volumes or any Cheese_Type has < 2 Samples."""
     per_sample = df.groupby("sample_id").size()
     bad_samples = per_sample[(per_sample < 1) | (per_sample > 4)].index.tolist()
     if bad_samples:
@@ -149,7 +148,7 @@ def _check_group_sizes(df: pd.DataFrame) -> None:
 
 
 def _check_fine_csv_if_present(df: pd.DataFrame, data_root: Path) -> None:
-    """Verify `dataset_fine.csv` `label_sample` maps one-to-one onto `sample_id` (Requirement 2.9)."""
+    """Verify `dataset_fine.csv` `label_sample` maps one-to-one onto `sample_id`."""
     fine_path = Path(data_root) / FINE_CSV
     if not fine_path.exists():
         return

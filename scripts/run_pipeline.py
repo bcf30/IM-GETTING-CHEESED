@@ -1,4 +1,4 @@
-"""Command-line entry point: run the dataset pipeline, then the synthetic benchmark (Req 21).
+"""Command-line entry point: run the dataset pipeline, then the synthetic benchmark.
 
 Parses flags, builds a `PipelineConfig`, calls `pipeline.run`, then `synthetic.benchmark`.
 Exits 1 if any volume was skipped (after still writing the benchmark figure), else 0. This is
@@ -20,7 +20,7 @@ from mozzavid import io, pipeline, synthetic  # noqa: E402  (import after the sy
 
 
 def _positive_float(value: str) -> float:
-    """argparse type for a strictly positive float, used by --sigma (Requirement 21.4)."""
+    """argparse type for a strictly positive float, used by --sigma."""
     parsed = float(value)
     if parsed <= 0:
         raise argparse.ArgumentTypeError("must be > 0")
@@ -36,15 +36,15 @@ def _synthetic_samples(value: str) -> int:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    """Build the argument parser for the run CLI (Requirement 21.1)."""
+    """Build the argument parser for the run CLI."""
     parser = argparse.ArgumentParser(description="Run the mozzavid microstructure pipeline.")
     parser.add_argument("--data-root", default=None)
     parser.add_argument("--output", default="results")
     parser.add_argument("--figures", default="figures")
     parser.add_argument("--limit", type=int, default=None)
-    parser.add_argument("--method", choices=["otsu", "li"], default="otsu")
-    parser.add_argument("--sigma", type=_positive_float, default=1.5)
-    parser.add_argument("--min-size", type=int, default=50)
+    parser.add_argument("--method", choices=["otsu", "li"], default=pipeline.DEFAULT_METHOD)
+    parser.add_argument("--sigma", type=_positive_float, default=pipeline.DEFAULT_SIGMA)
+    parser.add_argument("--min-size", type=int, default=pipeline.DEFAULT_MIN_SIZE)
     parser.add_argument("--invert", dest="invert", action="store_true", default=pipeline.DEFAULT_INVERT)
     parser.add_argument("--no-invert", dest="invert", action="store_false")
     parser.add_argument("--synthetic-samples", type=_synthetic_samples, default=20)
@@ -61,7 +61,7 @@ def _config_from_args(args: argparse.Namespace) -> pipeline.PipelineConfig:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Parse arguments, run the pipeline and the benchmark, and return the exit code (Req 21.2, 21.3)."""
+    """Parse arguments, run the pipeline and the benchmark, and return the exit code."""
     args = _build_parser().parse_args(argv)
     logging.basicConfig(level=getattr(logging, args.log_level.upper(), logging.INFO),
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")

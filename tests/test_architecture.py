@@ -1,4 +1,4 @@
-"""AST-based architecture and code-quality checks (Requirement 27)."""
+"""AST-based architecture and code-quality checks."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def _imports_target(path: Path, target: str) -> bool:
 
 
 def test_fiji_imported_only_by_allowed_modules():
-    """mozzavid.fiji is imported only by preprocess, segment, measure and discover_fiji (Req 27.1)."""
+    """mozzavid.fiji is imported only by preprocess, segment, measure and discover_fiji."""
     allowed = {"preprocess.py", "segment.py", "measure.py"}
     for path in _PACKAGE.glob("*.py"):
         if path.name in allowed or path.name == "fiji.py":
@@ -46,7 +46,7 @@ def test_fiji_imported_only_by_allowed_modules():
 
 @pytest.mark.parametrize("module", ["imagej", "scyjava"])
 def test_imagej_and_scyjava_only_in_fiji(module):
-    """imagej and scyjava are imported only by fiji.py (Requirement 27.2)."""
+    """imagej and scyjava are imported only by fiji.py."""
     for path in _PACKAGE.glob("*.py"):
         if path.name == "fiji.py":
             continue
@@ -54,7 +54,7 @@ def test_imagej_and_scyjava_only_in_fiji(module):
 
 
 def test_xarray_only_in_fiji():
-    """xarray is imported only by fiji.py (Requirement 24.4)."""
+    """xarray is imported only by fiji.py."""
     for path in _PACKAGE.glob("*.py"):
         if path.name == "fiji.py":
             continue
@@ -62,12 +62,12 @@ def test_xarray_only_in_fiji():
 
 
 def test_pipeline_does_not_import_synthetic():
-    """pipeline.py does not import synthetic, avoiding an import cycle (Requirement 27.11)."""
+    """pipeline.py does not import synthetic, avoiding an import cycle."""
     assert not _imports_target(_PACKAGE / "pipeline.py", "mozzavid.synthetic")
 
 
 def test_no_skimage_or_hypothesis_anywhere():
-    """Neither scikit-image nor hypothesis appears in any source or environment file (Req 27.10)."""
+    """Neither scikit-image nor hypothesis appears in any source or environment file."""
     for path in list(_PACKAGE.glob("*.py")) + list((_ROOT / "scripts").glob("*.py")):
         imports = _module_imports(path)
         assert "skimage" not in imports and "hypothesis" not in imports, path.name
@@ -85,7 +85,7 @@ def _functions(path: Path):
 
 
 def test_every_function_body_at_most_20_lines():
-    """Every function body is at most 20 lines, excluding the docstring (Requirement 27.5)."""
+    """Every function body is at most 20 lines, excluding the docstring."""
     offenders = []
     for path in list(_PACKAGE.glob("*.py")) + list((_ROOT / "scripts").glob("*.py")):
         for node in _functions(path):
@@ -97,7 +97,7 @@ def test_every_function_body_at_most_20_lines():
 
 
 def test_every_public_function_has_docstring():
-    """Every public function has a docstring (Requirement 27.6)."""
+    """Every public function has a docstring."""
     offenders = []
     for path in list(_PACKAGE.glob("*.py")) + list((_ROOT / "scripts").glob("*.py")):
         for node in _functions(path):

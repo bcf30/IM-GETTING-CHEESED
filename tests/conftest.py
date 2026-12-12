@@ -1,4 +1,4 @@
-"""Shared pytest fixtures for the mozzavid Test_Suite (Requirement 25.2)."""
+"""Shared pytest fixtures for the mozzavid Test_Suite."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def ij():
 
     Session scope pays the 15-20 s JVM start once. Errors from `fiji.get_ij()` are
     deliberately not caught: a broken Fiji install must show up as test errors, not as
-    skips that hide it (Requirement 25.7). `mozzavid.fiji` is imported here rather than at
+    skips that hide it. `mozzavid.fiji` is imported here rather than at
     module level so tests that do not use this fixture are collected even if the JVM
     stack (imagej/scyjava) cannot be imported.
     """
@@ -54,7 +54,7 @@ def tmp_data(tmp_path_factory) -> Path:
     """Write a miniature on-disk dataset (32^3 TIFFs + `dataset_coarse.csv`) and return its root.
 
     Volumes alternate float16 and float32 so loader tests cover both float branches. The layout
-    has two cheese types with two samples each and a non-contiguous sample folder (Requirement 26.6).
+    has two cheese types with two samples each and a non-contiguous sample folder.
     """
     root = tmp_path_factory.mktemp("tmp_data")
     rng = np.random.default_rng(0)
@@ -77,8 +77,7 @@ def _write_tmp_volume(path: Path, rng: np.random.Generator, dtype: np.dtype) -> 
 def real_data() -> Path:
     """Return the resolved MozzaVID Small Data_Root, skipping the test when it is absent.
 
-    The skip message contains the resolved path so a missing dataset is easy to diagnose
-    (Requirement 25.2).
+    The skip message contains the resolved path so a missing dataset is easy to diagnose.
     """
     from mozzavid import io
 

@@ -1,5 +1,5 @@
 // batch_particle_analysis.ijm
-// Fiji/ImageJ macro that mirrors the mozzavid Python segmentation chain (Requirement 22).
+// Fiji/ImageJ macro that mirrors the mozzavid Python segmentation chain.
 //
 // For every float32 TIFF in an input directory it runs: Gaussian Blur 3D (sigma 1.5 in x/y/z),
 // Otsu "dark stack" threshold + Convert to Mask (inverted to match pipeline.DEFAULT_INVERT=True),

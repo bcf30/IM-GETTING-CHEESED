@@ -1,4 +1,4 @@
-"""Gaussian denoising in Fiji (ImageJ Ops). Fiji-bound layer (Requirement 8).
+"""Gaussian denoising in Fiji (ImageJ Ops). Fiji-bound layer.
 
 The only image operation here is an isotropic 3D Gaussian smoothing run inside Fiji through
 `mozzavid.fiji`; no thresholding or measurement happens in this module.
@@ -12,7 +12,7 @@ from mozzavid import fiji
 
 
 def denoise(arr: np.ndarray, sigma: float = 1.5) -> np.ndarray:
-    """Smooth a 3D volume with an isotropic Gaussian in Fiji; `sigma` is in voxels (Requirement 8).
+    """Smooth a 3D volume with an isotropic Gaussian in Fiji; `sigma` is in voxels.
 
     The Gaussian is normalised, so the mean is preserved to within 1e-3 and the variance is
     reduced. The output keeps the input shape and is returned as float32.

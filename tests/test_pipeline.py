@@ -1,4 +1,4 @@
-"""Tests for mozzavid.pipeline (Requirements 12, 13; design Property 12 pipeline part)."""
+"""Tests for mozzavid.pipeline."""
 
 from __future__ import annotations
 
@@ -24,20 +24,20 @@ def _metadata_25_types() -> pd.DataFrame:
 
 
 def test_select_volumes_round_robin_two_per_type():
-    """limit=50 selects exactly 2 volumes from each of the 25 cheese types (Requirement 13.4)."""
+    """limit=50 selects exactly 2 volumes from each of the 25 cheese types."""
     selected = pipeline.select_volumes(_metadata_25_types(), 50)
     assert len(selected) == 50
     assert (selected.groupby("cheese_type").size() == 2).all()
 
 
 def test_select_volumes_none_returns_all():
-    """limit=None selects every volume (Requirement 13.2)."""
+    """limit=None selects every volume."""
     meta = _metadata_25_types()
     assert len(pipeline.select_volumes(meta, None)) == len(meta)
 
 
 def test_process_volume_on_synthetic(ij):
-    """process_volume returns a populated VolumeResult on a synthetic volume (Requirement 12.2)."""
+    """process_volume returns a populated VolumeResult on a synthetic volume."""
     mask = _shapes.sphere_mask((48, 48, 48), (24, 24, 24), 8.0)
     arr = np.where(mask, 0.2, 0.8).astype(np.float32)  # dark sphere on bright matrix
     result = pipeline.process_volume(arr, 1.0, "otsu", 1.5, 50, invert=True)
@@ -62,7 +62,7 @@ def _write_small_dataset(root, rng) -> None:
 
 
 def test_run_is_byte_deterministic(ij, tmp_path):
-    """Property 12: two runs on the same data write byte-identical CSVs (Requirement 13.5)."""
+    """Two runs on the same data write byte-identical CSVs."""
     data = tmp_path / "data"
     data.mkdir()
     _write_small_dataset(data, np.random.default_rng(0))
@@ -80,7 +80,7 @@ def _run_once(data, out, fig):
 
 
 def test_corrupt_tiff_is_skipped_and_listed(ij, tmp_path):
-    """A corrupt TIFF is skipped, listed, and the run still completes (Requirement 13.6, 13.12)."""
+    """A corrupt TIFF is skipped, listed, and the run still completes."""
     data = tmp_path / "data"
     data.mkdir()
     _write_small_dataset(data, np.random.default_rng(1))
@@ -93,7 +93,7 @@ def test_corrupt_tiff_is_skipped_and_listed(ij, tmp_path):
 
 
 def test_insufficient_data_written_for_undersized_groups(ij, tmp_path):
-    """"insufficient data" is written when a metric has no usable groups (Requirement 13.8).
+    """"insufficient data" is written when a metric has no usable groups.
 
     Every sphere here touches the volume edge, so there are no interior objects and the
     interior-only size metrics (median_equiv_diameter_um, d50_um) are NaN for all samples,

@@ -1,4 +1,4 @@
-"""Per-object 3D measurement in Fiji with conversion to physical units (Requirement 11).
+"""Per-object 3D measurement in Fiji with conversion to physical units.
 
 `extract` labels a cleaned mask and measures every component with MorphoLibJ Analyze Regions 3D
 on an uncalibrated ImagePlus, then converts the voxel-unit table to micrometres once in Python.
@@ -16,7 +16,7 @@ from mozzavid import fiji
 
 log = logging.getLogger(__name__)
 
-# Output column order (Requirement 11.2). The empty-mask frame uses the same order.
+# Output column order. The empty-mask frame uses the same order.
 _SCHEMA: tuple[str, ...] = (
     "label", "volume_um3", "equiv_diameter_um", "surface_area_um2", "sphericity",
     "feret_diameter_max_um", "centroid_z_um", "centroid_y_um", "centroid_x_um", "touches_border",
@@ -25,7 +25,7 @@ _SPHERICITY_MAX: float = 1.05  # digital surface estimates overshoot slightly on
 
 
 def extract(mask: np.ndarray, voxel_size_um: float) -> pd.DataFrame:
-    """Label `mask` and measure each 3D component in Fiji; return metrics in µm (Requirement 11).
+    """Label `mask` and measure each 3D component in Fiji; return metrics in µm.
 
     An all-False mask returns an empty frame with the full schema. Otherwise the mask is
     labelled and measured on an uncalibrated image, the Fiji columns are renamed through
@@ -50,7 +50,7 @@ def extract(mask: np.ndarray, voxel_size_um: float) -> pd.DataFrame:
 
 
 def _empty_object_frame() -> pd.DataFrame:
-    """Return an empty DataFrame carrying the full per-object schema (Requirement 11.11)."""
+    """Return an empty DataFrame carrying the full per-object schema."""
     frame = pd.DataFrame({name: pd.Series(dtype="float64") for name in _SCHEMA})
     frame["label"] = frame["label"].astype("int64")
     frame["touches_border"] = frame["touches_border"].astype("bool")
@@ -58,7 +58,7 @@ def _empty_object_frame() -> pd.DataFrame:
 
 
 def _to_physical(raw: pd.DataFrame, s: float, shape: tuple[int, int, int]) -> pd.DataFrame:
-    """Scale voxel-unit Fiji measurements to µm and add derived shape metrics (Requirement 11.3-11.6)."""
+    """Scale voxel-unit Fiji measurements to µm and add derived shape metrics."""
     volume = raw["voxel_count"] * s**3
     surface = raw["surface_area_px2"] * s**2
     out = pd.DataFrame({
@@ -91,7 +91,7 @@ def _feret_um(raw: pd.DataFrame, s: float) -> pd.Series:
 
 
 def _touches_border(raw: pd.DataFrame, shape: tuple[int, int, int]) -> pd.Series:
-    """True where a component's bounding box reaches a volume face (Requirement 11.6).
+    """True where a component's bounding box reaches a volume face.
 
     MorphoLibJ's `Box.*.Min` is the minimum voxel index and `Box.*.Max` is the maximum index
     plus one, so a face at index 0 has `Min == 0` and a face at the last index has `Max == L`
@@ -107,6 +107,6 @@ def _touches_border(raw: pd.DataFrame, shape: tuple[int, int, int]) -> pd.Series
 
 
 def _warn_high_sphericity(out: pd.DataFrame) -> None:
-    """Log a warning for every row whose sphericity exceeds 1.05, keeping the row (Requirement 11.12)."""
+    """Log a warning for every row whose sphericity exceeds 1.05, keeping the row."""
     for label in out.loc[out["sphericity"] > _SPHERICITY_MAX, "label"]:
         log.warning("object label %s has sphericity > %.2f; keeping the row", label, _SPHERICITY_MAX)

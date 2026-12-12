@@ -1,4 +1,4 @@
-"""numpy-only analytic shape builders for tests (Requirement 25.6; no scikit-image)."""
+"""numpy-only analytic shape builders for tests."""
 
 from __future__ import annotations
 

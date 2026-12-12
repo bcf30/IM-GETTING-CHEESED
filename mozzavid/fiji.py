@@ -1,7 +1,7 @@
 """The only gateway to the JVM: Fiji version pins, plugin/command strings and the ImageJ singleton.
 
-This is the only module allowed to import `imagej` and `scyjava` (Requirement 27.2), and it
-holds every Fiji version pin and every plugin, command and class string (Requirement 27.4).
+This is the only module allowed to import `imagej` and `scyjava`, and it
+holds every Fiji version pin and every plugin, command and class string.
 The pins and command/class constants were copied by hand from `scripts/discover_fiji.py` output
 (recorded in docs/reproducibility.md); they are never loaded from JSON at runtime, so behaviour
 stays deterministic and reviewable.
@@ -10,22 +10,24 @@ stays deterministic and reviewable.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import subprocess
+import sys
 from importlib.metadata import PackageNotFoundError, version
 
 import imagej
 import numpy as np
 import pandas as pd
 import scyjava
-import xarray as xr  # only imported here (Requirement 24.4); PyImageJ maps these dim names to axes
+import xarray as xr  # only imported here; PyImageJ maps these dim names to axes
 
 log = logging.getLogger(__name__)
 
 # 2.17.0 is the newest release that runs on the pinned openjdk 11: 2.18.0 ships Java 21 class
 # files (discovery: UnsupportedClassVersionError, class file 65). See docs/reproducibility.md.
 FIJI_COORDINATE: str = "sc.fiji:fiji:2.17.0"
-# Discovery found MorphoLibJ absent from sc.fiji:fiji (Req 6.14). Its Maven group is fr.inra.ijpb
+# Discovery found MorphoLibJ absent from sc.fiji:fiji. Its Maven group is fr.inra.ijpb
 # (sc.fiji:MorphoLibJ_ does not exist); 1.6.3 is the version managed by Fiji 2.17.0's pom-scijava 42.
 EXTRA_ENDPOINTS: list[str] = ["fr.inra.ijpb:MorphoLibJ_:1.6.3"]
 
@@ -55,8 +57,6 @@ MORPHOMETRIC_FEATURES_3D: tuple[str, ...] = (
     "VOXEL_COUNT", "VOLUME", "SURFACE_AREA", "SPHERICITY", "BOUNDING_BOX", "CENTROID",
     "EQUIVALENT_ELLIPSOID",
 )
-MAX_FERET_COLUMN: str = "MaxFeret.Diameter"   # MaxFeretDiameter3D's column; no longer used (H7)
-_FERET_DIAMETER_COLUMN: str = "Diameter"      # column name in MaxFeretDiameter3D's own table (H7)
 
 # Fiji column name -> internal raw name (pixel units), from the discovery probe table.
 COLUMN_MAP: dict[str, str] = {
@@ -82,7 +82,7 @@ ZYX_DIMS: tuple[str, str, str] = ("pln", "row", "col")
 MASK_FOREGROUND: int = 255                    # 8-bit binary convention expected by MorphoLibJ
 _COLUMN_NOT_FOUND: int = -1                   # ij.measure.ResultsTable.COLUMN_NOT_FOUND
 
-# Process-level singleton (design "Process-level state"): the JVM can start only once per
+# Process-level singleton: the JVM can start only once per
 # process and imagej.init costs 15-20 s. It holds no per-volume data.
 _IJ = None
 
@@ -108,7 +108,7 @@ def _command_output(command: tuple[str, ...]) -> str:
 
 
 def _init_failure_message(error: BaseException) -> str:
-    """Build the RuntimeError text for a failed ImageJ start (Requirement 5.4).
+    """Build the RuntimeError text for a failed ImageJ start.
 
     Init failures are almost always a missing/wrong Java or Maven, or no network on the
     first Maven download, so the toolchain versions are included to make the cause visible.
@@ -132,8 +132,6 @@ def _ensure_conda_java_home() -> None:
     always the conda JDK regardless of how Python was launched. An existing JAVA_HOME the user set
     is left untouched.
     """
-    import os
-    import sys
     candidate = os.path.join(sys.prefix, "Library", "lib", "jvm")
     bin_dir = os.path.join(candidate, "bin")
     if not (os.path.isfile(os.path.join(bin_dir, "java.exe"))
@@ -169,7 +167,7 @@ def get_ij(verify: bool = True):
     """Return the single headless ImageJ gateway, initialising the JVM on first call.
 
     Later calls return the same object, so the JVM start-up cost is paid once per process.
-    On the first call the command/class constants are checked (Req 6.12) unless
+    On the first call the command/class constants are checked unless
     `verify=False`, which only `scripts/discover_fiji.py` uses, since it exists to find them.
     A failed start or check leaves the singleton unset and raises RuntimeError.
     """
@@ -202,7 +200,7 @@ def _missing_classes() -> list[str]:
 
 
 def verify_constants() -> None:
-    """Raise RuntimeError naming every unregistered command or non-importable class (Req 6.12).
+    """Raise RuntimeError naming every unregistered command or non-importable class.
 
     Needs a started JVM. A Fiji or MorphoLibJ upgrade that renames something fails here,
     before any volume is processed.
@@ -225,7 +223,7 @@ def _package_version(distribution_name: str) -> str:
 
 
 def runtime_versions() -> dict[str, str]:
-    """Return the Fiji, Java, PyImageJ and scyjava versions as strings (Requirement 5.8).
+    """Return the Fiji, Java, PyImageJ and scyjava versions as strings.
 
     Starts the JVM if needed, because the Fiji and Java versions are only known at runtime;
     they are recorded for reproducibility.
@@ -240,12 +238,12 @@ def runtime_versions() -> dict[str, str]:
     }
 
 
-# --- numpy <-> Java conversion (Requirement 7) -------------------------------------------
+# --- numpy <-> Java conversion -------------------------------------------
 # Every helper builds its Java objects per call and returns them; nothing is cached here.
 
 
 def collect_garbage() -> None:
-    """Prompt the JVM to free image memory between volumes (Requirement 13.10).
+    """Prompt the JVM to free image memory between volumes.
 
     PyImageJ/ImgLib2 conversions leave short-lived Java objects (a full 192³ float image is
     ~28 MB) that the JVM reclaims lazily. Over a long sequential run the 4 GB heap can fill
@@ -262,7 +260,7 @@ def _require_3d(arr: np.ndarray) -> None:
 
 
 def to_java_img(arr: np.ndarray):
-    """Convert a numpy (Z,Y,X) array to a Java image with dimensions (X,Y,Z) (Req 7.1).
+    """Convert a numpy (Z,Y,X) array to a Java image with dimensions (X,Y,Z).
 
     Naming the dims explicitly stops PyImageJ from guessing axes from the shape, which
     could otherwise turn Z into channels.
@@ -290,7 +288,7 @@ def _as_zyx_numpy(converted) -> np.ndarray:
 def from_java_array(java_image) -> np.ndarray:
     """Convert a Java image (Dataset, Img, RAI or ImagePlus) back to a numpy (Z,Y,X) array.
 
-    Inverse of `to_java_img`: `from_java_array(to_java_img(a))` equals `a` (Req 7.2).
+    Inverse of `to_java_img`: `from_java_array(to_java_img(a))` equals `a`.
     """
     return _as_zyx_numpy(get_ij().py.from_java(java_image))
 
@@ -331,7 +329,7 @@ def _imageplus_via_stack(voxels: np.ndarray):
 
 
 def mask_to_imageplus(mask: np.ndarray):
-    """Convert a boolean (Z,Y,X) mask to an uncalibrated 8-bit {0,255} ImagePlus (Req 7.3).
+    """Convert a boolean (Z,Y,X) mask to an uncalibrated 8-bit {0,255} ImagePlus.
 
     The xarray route is tried first; if it does not yield Z slices x 1 channel x 1 frame
     (hypothesis H4 falsified), the stack is built explicitly instead.
@@ -358,7 +356,7 @@ def _stack_voxels(imp) -> np.ndarray:
 
 
 def imageplus_to_mask(imp) -> np.ndarray:
-    """Convert an ImagePlus to a boolean (Z,Y,X) mask, True where the voxel is non-zero (Req 7.4).
+    """Convert an ImagePlus to a boolean (Z,Y,X) mask, True where the voxel is non-zero.
 
     If PyImageJ's conversion does not give (stack size, height, width), the stack is read
     slice by slice instead, mirroring the H4 fallback of `mask_to_imageplus`.
@@ -372,7 +370,7 @@ def imageplus_to_mask(imp) -> np.ndarray:
     return voxels != 0
 
 
-# --- Java tables -> pandas (Requirement 7.5) ---------------------------------------------
+# --- Java tables -> pandas ---------------------------------------------
 
 
 def _numeric_or_text(values) -> pd.Series:
@@ -420,7 +418,7 @@ def _scijava_table_columns(table) -> dict:
 
 
 def table_to_dataframe(table) -> pd.DataFrame:
-    """Convert an ij.measure.ResultsTable or org.scijava.table.Table to a DataFrame (Req 7.5).
+    """Convert an ij.measure.ResultsTable or org.scijava.table.Table to a DataFrame.
 
     One row per table row, the Fiji column names unchanged, numeric dtypes for numeric
     columns. Renaming to internal names (COLUMN_MAP) is left to the caller.
@@ -434,9 +432,9 @@ def table_to_dataframe(table) -> pd.DataFrame:
     return pd.DataFrame(columns)
 
 
-# --- MorphoLibJ backend helpers (Requirement 6.13) ----------------------------------------
+# --- MorphoLibJ backend helpers ----------------------------------------
 # The only place MORPHOLIBJ_BACKEND is read. Each helper returns a new Java object owned by the
-# caller and creates no other Java images, so nothing per-volume outlives the call (Req 5.7).
+# caller and creates no other Java images, so nothing per-volume outlives the call.
 
 
 def _require_direct_backend(operation: str) -> None:
@@ -471,17 +469,6 @@ def _morphometric_features():
     feature_enum = scyjava.jimport(f"{CLASS_ANALYZE_REGIONS_3D}$Feature")
     features = [feature_enum.valueOf(name) for name in MORPHOMETRIC_FEATURES_3D]
     return scyjava.jimport(CLASS_ANALYZE_REGIONS_3D)(features)
-
-
-def _append_max_feret(table, labels) -> None:
-    """Deprecated: the 3D max Feret is approximated from the equivalent ellipsoid (H7).
-
-    MorphoLibJ's `MaxFeretDiameter3D.computeTable` scales as O(points²) per object and does not
-    finish on real volumes with ~1800 components, so it is no longer called in the measurement
-    path. `measure._feret_um` uses `2 × largest ellipsoid semi-axis` instead. Kept for reference;
-    see docs/reproducibility.md under H7.
-    """
-    raise NotImplementedError("max Feret is approximated from the equivalent ellipsoid; see H7")
 
 
 def analyze_regions_3d(labels):

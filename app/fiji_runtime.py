@@ -58,8 +58,8 @@ def segment_volume(path: str) -> pipeline.VolumeResult:
         return pipeline.process_volume(
             arr,
             voxel_size_um=io.VOXEL_SIZE_UM,
-            method="otsu",
-            sigma=1.5,
-            min_size=50,
+            method=pipeline.DEFAULT_METHOD,
+            sigma=pipeline.DEFAULT_SIGMA,
+            min_size=pipeline.DEFAULT_MIN_SIZE,
             invert=pipeline.DEFAULT_INVERT,
         )

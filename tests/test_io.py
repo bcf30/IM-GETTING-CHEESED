@@ -1,4 +1,4 @@
-"""Unit and property tests for `mozzavid.io` (Requirements 1, 2, 3)."""
+"""Unit and property tests for `mozzavid.io`."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import tifffile
 from mozzavid import io
 
 
-# --- Property 2: Load dtype (Requirements 3.1, 3.6, 3.7) ---
+# --- Load dtype ---
 
 
 @pytest.mark.parametrize("seed", range(8))
@@ -37,7 +37,7 @@ def test_load_tiff_float_dtype_identity(tmp_path: Path, seed: int, dtype: np.dty
     assert reloaded.shape == loaded.shape
 
 
-# --- load_tiff branches and errors (Requirements 3.2, 3.3, 3.4, 3.5) ---
+# --- load_tiff branches and errors ---
 
 
 def test_load_tiff_integer_branch(tmp_path: Path) -> None:
@@ -88,7 +88,7 @@ def test_load_tiff_rejects_unsupported_dtype(tmp_path: Path) -> None:
         io.load_tiff(path)
 
 
-# --- resolve_data_root precedence (Requirement 1) ---
+# --- resolve_data_root precedence ---
 
 
 def test_resolve_data_root_cli_wins(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -111,7 +111,7 @@ def test_resolve_data_root_default(monkeypatch: pytest.MonkeyPatch) -> None:
     assert resolved == io.DEFAULT_DATA_ROOT.resolve()
 
 
-# --- load_metadata on tmp_data (Requirement 2) ---
+# --- load_metadata on tmp_data ---
 
 
 def test_load_metadata_basic(tmp_data: Path) -> None:
@@ -127,7 +127,7 @@ def test_load_metadata_basic(tmp_data: Path) -> None:
 
 
 def test_load_metadata_handles_non_contiguous_folders(tmp_data: Path) -> None:
-    """A gap in sample-folder numbering (folder 2 missing) is accepted (Requirement 2.4)."""
+    """A gap in sample-folder numbering (folder 2 missing) is accepted."""
     df = io.load_metadata(tmp_data)
     assert "cheese_1/3" in set(df["sample_id"])
 
@@ -159,7 +159,7 @@ def test_load_metadata_raises_on_wrong_label(tmp_data: Path, tmp_path: Path) -> 
 
 
 def test_load_metadata_raises_on_undersized_type(tmp_data: Path, tmp_path: Path) -> None:
-    """A cheese type with only one sample raises ValueError (Requirement 2.8)."""
+    """A cheese type with only one sample raises ValueError."""
     root = _copy_dataset(tmp_data, tmp_path)
     # Merge cheese_2's two samples into one so the type keeps only a single sample.
     _relabel_sample(root, "cheese_2/2/0.tiff", "cheese_2/1/9.tiff", new_dir="cheese_2/1")
@@ -169,7 +169,7 @@ def test_load_metadata_raises_on_undersized_type(tmp_data: Path, tmp_path: Path)
 
 
 def test_load_metadata_raises_on_escaping_path(tmp_data: Path, tmp_path: Path) -> None:
-    """A `..` path entry raises ValueError (Requirement 2.10)."""
+    """A `..` path entry raises ValueError."""
     root = _copy_dataset(tmp_data, tmp_path)
     csv = pd.read_csv(root / "dataset_coarse.csv")
     csv.loc[0, "file"] = "../escape.tiff"

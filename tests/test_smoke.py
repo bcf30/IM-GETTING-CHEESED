@@ -1,4 +1,4 @@
-"""End-to-end smoke test: run the CLI as a subprocess on real data (Requirement 26.4, 26.5)."""
+"""End-to-end smoke test: run the CLI as a subprocess on real data."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ _FIGURES = (visualize.FIG_MONTAGE, visualize.FIG_SEGMENTATION, visualize.FIG_SIZ
 
 
 def test_cli_end_to_end(real_data, tmp_path):
-    """Run the CLI with --limit 2 --synthetic-samples 2 and check every output (Req 26.4, 26.5)."""
+    """Run the CLI with --limit 2 --synthetic-samples 2 and check every output."""
     output = tmp_path / "results"
     figures = tmp_path / "figures"
     completed = _run_cli(real_data, output, figures)

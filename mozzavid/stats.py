@@ -1,4 +1,4 @@
-"""Group comparison, post-hoc tests, ICC and the text report (Requirements 15-17).
+"""Group comparison, post-hoc tests, ICC and the text report.
 
 Pure Python using scipy for every statistical primitive (Levene, ANOVA, Kruskal-Wallis,
 Tukey HSD, ranking, normal distribution). The Sample is the statistical unit for `compare`
@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class TestResult:
-    """One omnibus comparison of a metric across cheese types (Requirement 15.5)."""
+    """One omnibus comparison of a metric across cheese types."""
 
     test_name: str            # "one-way ANOVA" | "Kruskal-Wallis"
     statistic: float
@@ -33,7 +33,7 @@ class TestResult:
 
 def _groups(per_sample: pd.DataFrame, metric: str, group_col: str,
             drop_undersized: bool = False) -> dict:
-    """Return {group: values} with NaN dropped; raise or drop groups with < 2 values (Req 15.1, 15.7).
+    """Return {group: values} with NaN dropped; raise or drop groups with < 2 values.
 
     `compare` raises for any undersized group (an under-powered test would be misleading).
     `icc1` passes `drop_undersized=True`, since single-volume samples carry no within-sample
@@ -56,7 +56,7 @@ def _groups(per_sample: pd.DataFrame, metric: str, group_col: str,
 
 def compare(per_sample: pd.DataFrame, metric: str = "foreground_fraction",
             group_col: str = "cheese_type", alpha: float = 0.05) -> TestResult:
-    """One-way ANOVA when Levene's test passes, else Kruskal-Wallis (Requirement 15).
+    """One-way ANOVA when Levene's test passes, else Kruskal-Wallis.
 
     Levene (median-centred) checks equal variance. `levene_p >= alpha` selects ANOVA with
     η² = SS_between/SS_total; otherwise Kruskal-Wallis with ε² = H·(n+1)/(n²−1).
@@ -91,7 +91,7 @@ def _eta_squared(groups: list) -> float:
 
 
 def _epsilon_squared(h_statistic: float, groups: list) -> float:
-    """Return ε² = H·(n+1)/(n²−1), clipped to 0 with a log message if negative (Req 15.4, 15.6)."""
+    """Return ε² = H·(n+1)/(n²−1), clipped to 0 with a log message if negative."""
     n = sum(g.size for g in groups)
     epsilon = h_statistic * (n + 1) / (n**2 - 1)
     if epsilon < 0:
@@ -102,7 +102,7 @@ def _epsilon_squared(h_statistic: float, groups: list) -> float:
 
 def posthoc(per_sample: pd.DataFrame, metric: str, result: TestResult,
             group_col: str = "cheese_type") -> pd.DataFrame:
-    """Tukey HSD after ANOVA, else Dunn's test with Holm adjustment (Requirement 16).
+    """Tukey HSD after ANOVA, else Dunn's test with Holm adjustment.
 
     Returns columns `group_a`, `group_b`, `statistic`, `p_raw`, `p_adj`. The post-hoc test is
     matched to the omnibus test so it never relies on an assumption the omnibus test rejected.
@@ -125,7 +125,7 @@ def _tukey_frame(tukey, names: list) -> pd.DataFrame:
 
 
 def _dunn(named: dict) -> pd.DataFrame:
-    """Dunn's test on pooled ranks with tie correction; two-sided normal p-values (Req 16.2)."""
+    """Dunn's test on pooled ranks with tie correction; two-sided normal p-values."""
     names = list(named)
     pooled = np.concatenate([named[n] for n in names])
     ranks = scipy.stats.rankdata(pooled)
@@ -145,15 +145,24 @@ def _group_mean_ranks(ranks: np.ndarray, sizes: np.ndarray) -> np.ndarray:
 
 
 def _tie_term(ranks: np.ndarray, total: int) -> float:
-    """Return the tie correction T = Σ(t³−t)/(12(N−1)) for the pooled ranks (Requirement 16.2)."""
+    """Return the tie correction T = Σ(t³−t)/(12(N−1)) for the pooled ranks."""
     _, counts = np.unique(ranks, return_counts=True)
     return float((counts**3 - counts).sum()) / (12.0 * (total - 1)) if total > 1 else 0.0
 
 
 def _dunn_pair(names: list, mean_ranks: np.ndarray, sizes: np.ndarray, total: int,
                tie_term: float, i: int, j: int) -> dict:
-    """Return one Dunn pair row: z-statistic and two-sided normal p-value."""
-    sigma = np.sqrt((total * (total + 1) / 12.0 - tie_term) * (1.0 / sizes[i] + 1.0 / sizes[j]))
+    """Return one Dunn pair row: z-statistic and two-sided normal p-value.
+
+    When every pooled value is tied, the tie correction cancels the rank variance and all mean
+    ranks are equal, so z would be 0/0. No rank difference means no evidence of a difference:
+    the pair is reported as z = 0, p = 1.
+    """
+    rank_variance = total * (total + 1) / 12.0 - tie_term
+    if rank_variance <= 0:
+        return {"group_a": names[i], "group_b": names[j], "statistic": 0.0,
+                "p_raw": 1.0, "p_adj": np.nan}
+    sigma = np.sqrt(rank_variance * (1.0 / sizes[i] + 1.0 / sizes[j]))
     z = (mean_ranks[i] - mean_ranks[j]) / sigma
     p = 2.0 * float(scipy.stats.norm.sf(abs(z)))
     return {"group_a": names[i], "group_b": names[j], "statistic": float(z),
@@ -161,7 +170,7 @@ def _dunn_pair(names: list, mean_ranks: np.ndarray, sizes: np.ndarray, total: in
 
 
 def _holm(frame: pd.DataFrame) -> pd.DataFrame:
-    """Add Holm step-down adjusted p-values, monotone and capped at 1 (Requirement 16.4)."""
+    """Add Holm step-down adjusted p-values, monotone and capped at 1."""
     frame = frame.sort_values("p_raw", kind="stable").reset_index(drop=True)
     m = len(frame)
     raw = frame["p_raw"].to_numpy()
@@ -172,7 +181,7 @@ def _holm(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def icc1(per_volume: pd.DataFrame, metric: str, group_col: str = "sample_id") -> float:
-    """One-way random-effects ICC(1) of volumes within samples, with the n0 correction (Req 17.4).
+    """One-way random-effects ICC(1) of volumes within samples, with the n0 correction.
 
     Uses only samples with ≥ 2 non-NaN volume values. Negative values are returned as-is;
     when all values are identical the denominator is 0 and the result is NaN with a warning.
@@ -193,7 +202,7 @@ def icc1(per_volume: pd.DataFrame, metric: str, group_col: str = "sample_id") ->
 
 
 def format_report(results: dict, posthocs: dict, alpha: float = 0.05) -> str:
-    """Return a fixed-width text block per metric for `results/anova_results.txt` (Requirement 17.1)."""
+    """Return a fixed-width text block per metric for `results/anova_results.txt`."""
     blocks = [_format_metric(metric, results.get(metric), posthocs.get(metric), alpha)
               for metric in results]
     return "\n".join(blocks)

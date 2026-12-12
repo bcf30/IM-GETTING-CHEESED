@@ -1,4 +1,4 @@
-"""Thresholding and small-object removal in Fiji. Fiji-bound layer (Requirements 9, 10).
+"""Thresholding and small-object removal in Fiji. Fiji-bound layer.
 
 `segment` runs a global automatic threshold (Otsu or Li) through ImageJ Ops. `cleanup` removes
 connected components smaller than `min_size` voxels through MorphoLibJ, reached only via the
@@ -13,7 +13,7 @@ from mozzavid import fiji
 
 
 def segment(arr: np.ndarray, method: str = "otsu", invert: bool = False) -> np.ndarray:
-    """Return a boolean mask from a global automatic threshold computed in Fiji (Requirement 9).
+    """Return a boolean mask from a global automatic threshold computed in Fiji.
 
     With `invert=False` the mask is True above the Fiji-computed threshold; `invert=True`
     returns its complement, which is the phase of interest when the inclusions are darker than
@@ -28,12 +28,12 @@ def segment(arr: np.ndarray, method: str = "otsu", invert: bool = False) -> np.n
 
 
 def cleanup(mask: np.ndarray, min_size: int = 50) -> np.ndarray:
-    """Remove components smaller than `min_size` voxels (MorphoLibJ, CONNECTIVITY_3D) (Requirement 10).
+    """Remove components smaller than `min_size` voxels (MorphoLibJ, CONNECTIVITY_3D).
 
     `min_size < 1` returns a copy unchanged. Otherwise the mask is labelled and size-opened in
     Fiji; the result is a subset of the input in which every surviving component has at least
     `min_size` voxels. The input ImagePlus and both intermediate 32-bit label images are closed
-    so a long sequential run does not leak ~28 MB per volume (Requirement 13.10).
+    so a long sequential run does not leak ~28 MB per volume.
     """
     if min_size < 1:
         return mask.copy()
@@ -48,7 +48,7 @@ def cleanup(mask: np.ndarray, min_size: int = 50) -> np.ndarray:
 
 
 def _close_all(*images) -> None:
-    """Close each non-None ImagePlus, ignoring images that were never created (Requirement 13.10)."""
+    """Close each non-None ImagePlus, ignoring images that were never created."""
     for image in images:
         if image is not None:
             image.close()

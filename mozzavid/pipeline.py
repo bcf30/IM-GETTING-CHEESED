@@ -3,13 +3,13 @@
 Orchestration layer. It calls the Fiji-bound steps through `preprocess`, `segment` and
 `measure`, aggregates per sample and volume, runs the statistics, and writes the CSV, text and
 figure outputs. It contains no image algorithms and never imports `mozzavid.synthetic` (that
-would create an import cycle) or `mozzavid.fiji` directly (Requirements 4, 12, 13,
-architecture Requirements 13.11, 27.9).
+would create an import cycle) or `mozzavid.fiji` directly.
 """
 
 from __future__ import annotations
 
 import logging
+import math
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,11 +25,15 @@ log = logging.getLogger(__name__)
 # Segmented phase (fat + voids) is the darker phase, so Otsu/Li "True above threshold" must be
 # complemented. Recorded under H2 in docs/reproducibility.md from figures/polarity_check.png.
 DEFAULT_INVERT: bool = True
+# Single source for the segmentation defaults, shared by the CLIs and the dashboard so a live
+# segmentation always matches a committed pipeline run.
+DEFAULT_METHOD: Literal["otsu", "li"] = "otsu"
+DEFAULT_SIGMA: float = 1.5
+DEFAULT_MIN_SIZE: int = 50
 # Metrics compared across cheese types and checked for within-sample agreement.
 STAT_METRICS: tuple[str, ...] = (
     "foreground_fraction", "objects_per_mm3", "median_equiv_diameter_um", "d50_um",
 )
-_VOLUME_EDGE_VOXELS: int = 192
 _MAX_MONTAGE_VOLUMES: int = 10
 _CSV_GZIP_THRESHOLD_BYTES: int = 50 * 1024 * 1024
 _FLOAT_FORMAT: str = "%.8g"
@@ -43,9 +47,9 @@ class PipelineConfig:
     output_dir: Path
     figures_dir: Path
     limit: int | None = None
-    method: Literal["otsu", "li"] = "otsu"
-    sigma: float = 1.5
-    min_size: int = 50
+    method: Literal["otsu", "li"] = DEFAULT_METHOD
+    sigma: float = DEFAULT_SIGMA
+    min_size: int = DEFAULT_MIN_SIZE
     invert: bool = DEFAULT_INVERT
     voxel_size_um: float = io.VOXEL_SIZE_UM
     seed: int = 0
@@ -76,7 +80,7 @@ def select_volumes(meta: pd.DataFrame, limit: int | None) -> pd.DataFrame:
     """Return all volumes (limit=None) or a stratified round-robin subset across cheese types.
 
     Volumes are ordered by `(cheese_type, sample_id, volume_id)` and taken round-robin across
-    cheese types, so a small `limit` still covers every type (Requirement 13).
+    cheese types, so a small `limit` still covers every type.
     """
     if limit is None:
         return meta.reset_index(drop=True)
@@ -100,7 +104,7 @@ def run(config: PipelineConfig) -> dict[str, Path]:
 
 
 def _log_parameters(config: PipelineConfig) -> None:
-    """Log sigma and min_size in voxels, micrometres and cubic micrometres at run start (Req 13.9)."""
+    """Log sigma and min_size in voxels, micrometres and cubic micrometres at run start."""
     s = config.voxel_size_um
     log.info("sigma=%.3g voxels (%.3g um); min_size=%d voxels (%.4g um3); method=%s; invert=%s",
              config.sigma, config.sigma * s, config.min_size, config.min_size * s**3,
@@ -111,7 +115,7 @@ def _process_all(meta: pd.DataFrame, config: PipelineConfig):
     """Process each selected volume sequentially; collect objects, processed rows, skips, montage.
 
     Failing volumes are logged at ERROR, skipped, and their `volume_id` collected. Raw arrays and
-    masks are kept only for up to 10 montage volumes spread over `cheese_index` (Requirement 13).
+    masks are kept only for up to 10 montage volumes spread over `cheese_index`.
     """
     montage_ids = _montage_volume_ids(meta)
     object_frames, processed_rows, skipped, montage = [], [], [], {}
@@ -134,7 +138,7 @@ def _process_row(row: pd.Series, config: PipelineConfig, montage_ids: set[str],
         arr = io.load_tiff(row["path"])
         result = process_volume(arr, config.voxel_size_um, config.method, config.sigma,
                                 config.min_size, config.invert)
-    except Exception as error:  # a bad volume is logged and skipped, not fatal (Requirement 13.6)
+    except Exception as error:  # a bad volume is logged and skipped, not fatal
         log.error("skipping volume %s: %s", row["volume_id"], error)
         return None
     log.info("volume %s: %.1fs, %d objects, foreground fraction %.4f", row["volume_id"],
@@ -230,11 +234,10 @@ def _write_figures(config: PipelineConfig, per_sample: pd.DataFrame, montage: di
     """Write the four dataset figures and return their paths keyed by figure constant."""
     figs = config.figures_dir
     volumes = {vid: arr for vid, (arr, _mask) in montage.items()}
-    overlays = {vid: (arr, mask) for vid, (arr, mask) in montage.items()}
     return {
         visualize.FIG_MONTAGE: visualize.montage_central_slices(volumes, figs / visualize.FIG_MONTAGE),
         visualize.FIG_SEGMENTATION: visualize.segmentation_overlays(
-            overlays, figs / visualize.FIG_SEGMENTATION),
+            montage, figs / visualize.FIG_SEGMENTATION),
         visualize.FIG_SIZE_DISTRIBUTION: visualize.size_distribution_by_type(
             per_sample, figs / visualize.FIG_SIZE_DISTRIBUTION),
         visualize.FIG_FRACTION: visualize.fraction_comparison(per_sample, figs / visualize.FIG_FRACTION),
@@ -267,8 +270,12 @@ def _summary_markdown(config: PipelineConfig, per_sample: pd.DataFrame, results:
 
 def _metric_markdown(metric: str, result, icc) -> str:
     """Return one markdown block for a metric: test result and ICC(1), or "insufficient data"."""
-    icc_text = "insufficient data" if icc is None else (
-        f"{icc:.4f}" if icc == icc else "NaN (zero variance)")
+    if icc is None:
+        icc_text = "insufficient data"
+    elif math.isnan(icc):
+        icc_text = "NaN (zero variance)"
+    else:
+        icc_text = f"{icc:.4f}"
     if result is None:
         return f"### {metric}\n\n- Comparison: insufficient data\n- ICC(1): {icc_text}\n"
     return (f"### {metric}\n\n"

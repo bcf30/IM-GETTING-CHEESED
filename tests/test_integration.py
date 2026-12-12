@@ -1,4 +1,4 @@
-"""Data-dependent integration tests against ./Small (Requirement 26; design Properties 7, 14)."""
+"""Data-dependent integration tests against ./Small."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ _SCHEMA = ("label", "volume_um3", "equiv_diameter_um", "surface_area_um2", "sphe
 
 
 def test_metadata_counts(real_data):
-    """Property 14: the full metadata has 591 rows, 149 samples and 25 cheese types (Req 26.3)."""
+    """The full metadata has 591 rows, 149 samples and 25 cheese types."""
     meta = io.load_metadata(real_data)
     assert len(meta) == 591
     assert meta["sample_id"].nunique() == 149
@@ -25,7 +25,7 @@ def test_metadata_counts(real_data):
 
 
 def test_metadata_raises_when_file_added(real_data, monkeypatch):
-    """Property 14: load_metadata raises if a TIFF is added to the disk listing (Req 26.3).
+    """load_metadata raises if a TIFF is added to the disk listing.
 
     The on-disk `./Small` is never modified; `scan_volume_files` is monkeypatched to return a
     listing with one extra path, mimicking an added file.
@@ -37,7 +37,7 @@ def test_metadata_raises_when_file_added(real_data, monkeypatch):
 
 
 def test_metadata_raises_when_file_removed(real_data, monkeypatch):
-    """Property 14: load_metadata raises if a TIFF is removed from the disk listing (Req 26.3)."""
+    """load_metadata raises if a TIFF is removed from the disk listing."""
     real_listing = io.scan_volume_files(real_data)
     monkeypatch.setattr(io, "scan_volume_files", lambda root: real_listing[:-1])
     with pytest.raises(ValueError):
@@ -53,7 +53,7 @@ def _five_volumes_distinct_types(meta):
 
 
 def test_five_real_volumes(ij, real_data, caplog):
-    """Process 5 real volumes: schema, fraction in (0,1), volume conservation, logged seconds (Req 26.2)."""
+    """Process 5 real volumes: schema, fraction in (0,1), volume conservation, logged seconds."""
     meta = io.load_metadata(real_data)
     rows = _five_volumes_distinct_types(meta)
     with caplog.at_level(logging.INFO, logger="mozzavid.pipeline"):
@@ -63,7 +63,7 @@ def test_five_real_volumes(ij, real_data, caplog):
 
 
 def _check_one_volume(row):
-    """Run one real volume through process_volume and assert its invariants (Property 7)."""
+    """Run one real volume through process_volume and assert its invariants."""
     log = logging.getLogger("mozzavid.pipeline")
     arr = io.load_tiff(row["path"])
     result = pipeline.process_volume(arr, io.VOXEL_SIZE_UM, "otsu", 1.5, 50, pipeline.DEFAULT_INVERT)

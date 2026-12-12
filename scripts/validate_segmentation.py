@@ -1,4 +1,4 @@
-"""Validation CLI: segment N volumes from distinct cheese types and write overlays (Req 21.5, 21.6).
+"""Validation CLI: segment N volumes from distinct cheese types and write overlays.
 
 Processes N volumes through `pipeline.process_volume`, writes central-slice segmentation
 overlays to `<figures>/validation/segmentation_examples.png`, and optionally exports float32
@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    """Build the argument parser for the validation CLI (Requirement 21.5, 21.6)."""
+    """Build the argument parser for the validation CLI."""
     parser = argparse.ArgumentParser(description="Validate segmentation on a few real volumes.")
     parser.add_argument("--data-root", default=None)
     parser.add_argument("--n", type=int, default=5)
@@ -32,7 +32,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def _select_distinct_types(meta, n: int):
-    """Return the first volume of each of up to `n` distinct cheese types (Requirement 21.5)."""
+    """Return the first volume of each of up to `n` distinct cheese types."""
     first_per_type = meta.sort_values(["cheese_index", "sample_id", "volume_id"]).groupby(
         "cheese_type", sort=False).head(1)
     return first_per_type.sort_values("cheese_index").head(n)
@@ -42,7 +42,8 @@ def _process_and_collect(rows, pairs: dict, export_dir: Path | None) -> None:
     """Process each selected volume, store its (arr, mask) pair and optionally export float32."""
     for _, row in rows.iterrows():
         arr = io.load_tiff(row["path"])
-        result = pipeline.process_volume(arr, io.VOXEL_SIZE_UM, "otsu", 1.5, 50,
+        result = pipeline.process_volume(arr, io.VOXEL_SIZE_UM, pipeline.DEFAULT_METHOD,
+                                         pipeline.DEFAULT_SIGMA, pipeline.DEFAULT_MIN_SIZE,
                                          pipeline.DEFAULT_INVERT)
         pairs[row["volume_id"]] = (arr, result.mask)
         log.info("validated %s: foreground_fraction=%.4f", row["volume_id"],
@@ -59,7 +60,7 @@ def _export_float32(arr, volume_id: str, export_dir: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the validation CLI and write the overlay figure (Requirement 21.5)."""
+    """Run the validation CLI and write the overlay figure."""
     args = _build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO)
     meta = io.load_metadata(io.resolve_data_root(args.data_root))

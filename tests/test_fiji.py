@@ -1,11 +1,10 @@
-"""Tests for the Fiji gateway, including Property 1 round-trip fidelity (Requirement 7).
+"""Tests for the Fiji gateway, including numpy <-> Java round-trip fidelity.
 
 Every test here needs a running JVM, so they all take the session-scoped `ij` fixture
-(conftest.py). Property 1 is checked over a seeded family of non-cubic shapes rather than
-with a property-based library (Requirement 27.10, 25.5). The remaining tests cover singleton
-identity, that every pinned command/class constant resolves in the running Fiji
-(Requirement 5.2), and `table_to_dataframe` on both supported Java table types
-(Requirements 7.5).
+(conftest.py). Round-trips are checked over a seeded family of non-cubic shapes rather than
+with a property-based library. The remaining tests cover singleton identity, that every
+pinned command/class constant resolves in the running Fiji, and `table_to_dataframe` on
+both supported Java table types.
 """
 
 from __future__ import annotations
@@ -32,9 +31,9 @@ ROUND_TRIP_SHAPES: tuple[tuple[int, int, int], ...] = (
 
 @pytest.mark.parametrize("shape", ROUND_TRIP_SHAPES)
 def test_float_round_trip_is_exact(ij, rng, shape):
-    """Property 1: a float32 (Z,Y,X) array survives to_java_img -> from_java_array unchanged.
+    """A float32 (Z,Y,X) array survives to_java_img -> from_java_array unchanged.
 
-    Validates Requirements 7.1, 7.2. float32 values are exact across the numpy<->Java
+    float32 values are exact across the numpy<->Java
     boundary, so equality is asserted exactly, not within a tolerance.
     """
     arr = rng.random(shape, dtype=np.float64).astype(np.float32)
@@ -48,11 +47,10 @@ def test_float_round_trip_is_exact(ij, rng, shape):
 
 @pytest.mark.parametrize("shape", ROUND_TRIP_SHAPES)
 def test_mask_round_trip_is_exact(ij, rng, shape):
-    """Property 1: a boolean (Z,Y,X) mask survives mask_to_imageplus -> imageplus_to_mask.
+    """A boolean (Z,Y,X) mask survives mask_to_imageplus -> imageplus_to_mask.
 
-    Validates Requirements 7.3, 7.4. The ImagePlus must read back as Z slices of YxX with a
-    single channel and frame (Requirement 7.3, hypothesis H4), which is where an axis
-    mix-up would surface.
+    The ImagePlus must read back as Z slices of YxX with a single channel and frame, which is
+    where an axis mix-up would surface.
     """
     z, y, x = shape
     mask = rng.random(shape) < 0.5
@@ -72,7 +70,7 @@ def test_mask_round_trip_is_exact(ij, rng, shape):
 
 
 def test_get_ij_returns_the_same_singleton(ij):
-    """get_ij() returns the one process-level gateway on every call (Requirement 5.2).
+    """get_ij() returns the one process-level gateway on every call.
 
     The `ij` fixture already holds the first instance; a second call must be the same object,
     not a second JVM start.
@@ -81,7 +79,7 @@ def test_get_ij_returns_the_same_singleton(ij):
 
 
 def test_every_pinned_constant_resolves(ij):
-    """Every CMD_* command is registered and every CLASS_* class imports (Requirement 5.2, 6.12).
+    """Every CMD_* command is registered and every CLASS_* class imports.
 
     verify_constants() raises naming anything that does not resolve, so a Fiji or MorphoLibJ
     change that renames a command or class fails here rather than mid-pipeline.
@@ -105,7 +103,7 @@ def _build_results_table(rows):
 
 
 def test_table_to_dataframe_on_results_table(ij):
-    """table_to_dataframe converts an ij.measure.ResultsTable with numeric dtypes (Req 7.5).
+    """table_to_dataframe converts an ij.measure.ResultsTable with numeric dtypes.
 
     One row per table row, Fiji headings unchanged, numeric columns typed as floats.
     """
@@ -136,7 +134,7 @@ def _build_scijava_table(rows):
 
 
 def test_table_to_dataframe_on_scijava_table(ij):
-    """table_to_dataframe converts an org.scijava.table.Table with numeric dtypes (Req 7.5).
+    """table_to_dataframe converts an org.scijava.table.Table with numeric dtypes.
 
     The SciJava table path is separate from the ResultsTable path, so it is covered on its
     own table instance built in-test.

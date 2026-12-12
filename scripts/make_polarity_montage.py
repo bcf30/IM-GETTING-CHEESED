@@ -1,4 +1,4 @@
-"""One-off: write figures/polarity_check.png for the H2 polarity checkpoint (task 4.7).
+"""One-off: write figures/polarity_check.png for the H2 polarity checkpoint.
 
 Loads the first volume of five cheese types spread across the cheese_index range and plots
 their central Z slices via `visualize.montage_central_slices`. No metrics are computed.

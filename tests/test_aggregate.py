@@ -1,4 +1,4 @@
-"""Tests for mozzavid.aggregate (Requirement 14; design Property 10)."""
+"""Tests for mozzavid.aggregate."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def _objects(rng: np.random.Generator, n: int, volume_id="cheese_1/1/0.tiff") ->
 
 @pytest.mark.parametrize("seed", range(8))
 def test_summarize_row_permutation_invariant(seed):
-    """Property 10: summaries are identical under row permutation (Requirement 14.8)."""
+    """Summaries are identical under row permutation."""
     rng = np.random.default_rng(seed)
     objects = _objects(rng, 40)
     base = aggregate.summarize(objects, "cheese_1/1", "cheese_1", 1e9)
@@ -37,7 +37,7 @@ def test_summarize_row_permutation_invariant(seed):
 
 @pytest.mark.parametrize("seed", range(8))
 def test_summarize_bounds_and_percentile_order(seed):
-    """Property 10: fraction in [0,1] and d10 <= d50 <= d90 (Requirement 14.9)."""
+    """Fraction in [0,1] and d10 <= d50 <= d90."""
     rng = np.random.default_rng(seed)
     total = rng.uniform(1e5, 1e7)
     row = aggregate.summarize(_objects(rng, 50), "cheese_1/1", "cheese_1", total)
@@ -47,7 +47,7 @@ def test_summarize_bounds_and_percentile_order(seed):
 
 
 def test_weighted_percentiles_hand_computed():
-    """Volume-weighted percentiles match a hand-computed example (Requirement 14.6)."""
+    """Volume-weighted percentiles match a hand-computed example."""
     values = np.array([1.0, 2.0, 3.0])
     weights = np.array([1.0, 1.0, 1.0])
     d10, d50, d90 = aggregate._weighted_percentiles(values, weights, (10.0, 50.0, 90.0))
@@ -57,7 +57,7 @@ def test_weighted_percentiles_hand_computed():
 
 
 def test_no_interior_objects_gives_nan_sizes():
-    """All size metrics are NaN and n_interior_objects is 0 without interior objects (Req 14.7)."""
+    """All size metrics are NaN and n_interior_objects is 0 without interior objects."""
     objects = pd.DataFrame({
         "label": [1, 2], "volume_um3": [10.0, 20.0], "equiv_diameter_um": [2.0, 3.0],
         "touches_border": [True, True],
@@ -70,7 +70,7 @@ def test_no_interior_objects_gives_nan_sizes():
 
 
 def test_summarize_per_volume_zero_object_volume_gets_row():
-    """A processed volume with no objects still gets a per-volume row (Requirement 14.10)."""
+    """A processed volume with no objects still gets a per-volume row."""
     objects = pd.DataFrame(columns=["volume_id", "volume_um3", "equiv_diameter_um", "touches_border"])
     meta = pd.DataFrame({"volume_id": ["cheese_1/1/0.tiff"], "sample_id": ["cheese_1/1"],
                          "cheese_type": ["cheese_1"]})
@@ -80,7 +80,7 @@ def test_summarize_per_volume_zero_object_volume_gets_row():
 
 
 def test_foreground_fraction_matches_definition():
-    """foreground_fraction equals total object volume over analyzed volume (Requirement 14.3)."""
+    """foreground_fraction equals total object volume over analyzed volume."""
     objects = pd.DataFrame({"volume_um3": [100.0, 200.0], "equiv_diameter_um": [5.0, 6.0],
                             "touches_border": [False, False]})
     row = aggregate.summarize(objects, "s", "c", 1000.0)

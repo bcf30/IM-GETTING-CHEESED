@@ -16,18 +16,11 @@ import pandas as pd
 import streamlit as st
 
 from mozzavid import io
+from mozzavid.pipeline import STAT_METRICS  # noqa: F401  (re-exported for the views)
 
 # Repository root is two levels up from this file (app/ -> repo root).
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = _REPO_ROOT / "results"
-
-# The four metrics the pipeline tests across cheese types, in report order.
-STAT_METRICS: tuple[str, ...] = (
-    "foreground_fraction",
-    "objects_per_mm3",
-    "median_equiv_diameter_um",
-    "d50_um",
-)
 
 # Short label, one-line "what it is", and a longer "how to read it" for each metric. Text is
 # written to match the actual definitions in mozzavid/measure.py and mozzavid/aggregate.py so
